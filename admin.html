@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت | ممتاز</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#fff;font-family:Tahoma,Arial,sans-serif}main{max-width:950px;margin:25px auto;padding:16px}h1,h2{color:#d4af37}section{background:#17232d;padding:18px;border-radius:12px;margin:14px 0}input,select,textarea,button{font:inherit;padding:11px;border-radius:7px;border:0;margin:5px 0;max-width:100%}input,select,textarea{background:#fff;color:#222;width:100%}button{background:#d4af37;color:#111;font-weight:bold;cursor:pointer}button.danger{background:#9e3b32;color:#fff}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #344;padding:10px 0}.small{color:#bdc7cf;font-size:12px}.hidden{display:none}.status{padding:9px;color:#f5cf73}
+</style></head><body><main><h1>پنل مدیریت آجیل و خشکبار ممتاز</h1>
+<section id="login"><h2>ورود مدیر</h2><input id="password" type="password" placeholder="رمز مدیریت"><button id="loginBtn">ورود</button><div id="loginMsg" class="status"></div><p class="small">رمز مدیریت در تنظیمات امن سرور تعریف می‌شود؛ آن را در اختیار دیگران قرار نده.</p></section>
+<div id="app" class="hidden">
+<section><h2>افزودن محصول</h2><div class="row"><input id="name" placeholder="نام محصول"><input id="price" type="number" min="0" placeholder="قیمت به تومان"><select id="category"><option>آجیل و مغزها</option><option>حبوبات</option><option>خشکبار</option><option>تنقلات</option><option>سایر</option></select><input id="unit" value="هر کیلو" placeholder="واحد"></div><button id="add">ذخیره محصول</button></section>
+<section><h2>محصولات ثبت‌شده</h2><div id="list"></div></section>
+<section><h2>انتشار اطلاعیه</h2><input id="noticeTitle" placeholder="عنوان اطلاعیه"><textarea id="noticeBody" placeholder="متن اطلاعیه"></textarea><button id="publish">انتشار اطلاعیه</button><div id="notices"></div></section>
+<button class="danger" id="logout">خروج از پنل</button><div id="status" class="status"></div></div></main>
+<script>
+const API_BASE="";let token=sessionStorage.getItem('momtaz_admin_token')||'';
+async function api(path,method='GET',body){const r=await fetch(API_BASE+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>({error:'پاسخ نامعتبر سرور'}));if(!r.ok)throw Error(d.error||'خطا');return d;}
+function msg(t){document.querySelector('#status').textContent=t;}
+async function refresh(){const products=await api('/api/products');document.querySelector('#list').innerHTML=products.map(p=>`<div class="item"><span>${safe(p.name)} — ${Number(p.price).toLocaleString('fa-IR')} تومان <small>(${safe(p.category)})</small></span><span><button onclick="editProduct(${p.id},${JSON.stringify(p.name)},${p.price},${JSON.stringify(p.category)},${JSON.stringify(p.unit||'')})">ویرایش</button><button class="danger" onclick="deleteProduct(${p.id})">حذف</button></span></div>`).join('')||'محصولی ثبت نشده است.';
+const ns=await api('/api/notices');document.querySelector('#notices').innerHTML=ns.map(n=>`<div class="item">${safe(n.title)} <button class="danger" onclick="deleteNotice(${n.id})">حذف</button></div>`).join('');}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.querySelector('#loginBtn').onclick=async()=>{try{const d=await api('/api/login','POST',{password:document.querySelector('#password').value});token=d.token;sessionStorage.setItem('momtaz_admin_token',token);await showApp();}catch(e){document.querySelector('#loginMsg').textContent=e.message;}};
+async function showApp(){document.querySelector('#login').classList.add('hidden');document.querySelector('#app').classList.remove('hidden');await refresh();}
+document.querySelector('#add').onclick=async()=>{try{await api('/api/products','POST',{name:val('name'),price:Number(val('price')),category:val('category'),unit:val('unit')});['name','price'].forEach(x=>document.getElementById(x).value='');msg('محصول ذخیره شد.');await refresh();}catch(e){msg(e.message);}};
+window.editProduct=async(id,name,price,category,unit)=>{const n=prompt('نام محصول',name);if(n===null)return;const p=prompt('قیمت به تومان',price);if(p===null)return;try{await api('/api/products/'+id,'PUT',{name:n,price:Number(p),category,unit});msg('تغییرات ذخیره شد.');await refresh();}catch(e){msg(e.message);}};
+window.deleteProduct=async id=>{if(!confirm('این محصول حذف شود؟'))return;try{await api('/api/products/'+id,'DELETE');await refresh();msg('محصول حذف شد.');}catch(e){msg(e.message);}};
+document.querySelector('#publish').onclick=async()=>{try{await api('/api/notices','POST',{title:val('noticeTitle'),body:val('noticeBody')});valSet('noticeTitle','');valSet('noticeBody','');await refresh();msg('اطلاعیه منتشر شد.');}catch(e){msg(e.message);}};
+window.deleteNotice=async id=>{if(!confirm('اطلاعیه حذف شود؟'))return;try{await api('/api/notices/'+id,'DELETE');await refresh();}catch(e){msg(e.message);}};
+document.querySelector('#logout').onclick=()=>{sessionStorage.removeItem('momtaz_admin_token');location.reload();};
+function val(id){return document.getElementById(id).value}function valSet(id,v){document.getElementById(id).value=v}
+if(token)showApp().catch(()=>{sessionStorage.removeItem('momtaz_admin_token');token='';});
+</script></body></html>

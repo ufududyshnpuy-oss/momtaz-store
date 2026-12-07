@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آجیل و خشکبار ممتاز</title>
+<style>
+:root{--bg:#101820;--panel:#17232d;--gold:#d4af37;--blue:#234d68;--orange:#d9822b;--muted:#b8c2ca}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Tahoma,Arial,sans-serif}
+header{padding:28px 16px;text-align:center;background:linear-gradient(135deg,#101820,#203747);border-bottom:2px solid var(--gold)}
+h1{color:var(--gold);margin:0 0 8px;font-size:clamp(23px,4vw,34px)}header p{margin:0;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:18px}
+.notice{background:#292a2b;border-right:4px solid var(--orange);padding:14px 16px;border-radius:10px;margin-bottom:18px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.tools input,.tools select{background:#fff;color:#222;border:0;border-radius:8px;padding:12px;font:inherit;min-width:180px;flex:1}
+h2{font-size:20px;color:var(--gold);margin:22px 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}
+.card{background:var(--panel);border:1px solid #2a3b48;border-radius:12px;padding:16px;box-shadow:0 4px 14px #0003}
+.name{background:var(--blue);padding:11px;border-radius:8px;text-align:center;font-weight:bold;margin-bottom:12px}
+.price{background:var(--orange);color:#171717;padding:10px;border-radius:8px;text-align:center;font-weight:bold}
+.meta{color:var(--muted);font-size:12px;margin-top:10px;text-align:center}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:25px}.info div{background:var(--panel);padding:16px;border-radius:10px}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+.empty{color:var(--muted);padding:20px;text-align:center}
+</style></head>
+<body>
+<header><h1>آجیل و خشکبار ممتاز</h1><p>کیفیت ممتاز، انتخابی مطمئن</p></header>
+<main>
+<section id="noticeArea"></section>
+<div class="tools"><input id="search" placeholder="جست‌وجوی محصول..."><select id="category"><option value="">همه دسته‌بندی‌ها</option><option>آجیل و مغزها</option><option>حبوبات</option><option>خشکبار</option><option>تنقلات</option><option>سایر</option></select></div>
+<h2>محصولات و قیمت‌های روز</h2><section id="products" class="grid"><div class="empty">در حال دریافت اطلاعات...</div></section>
+<section class="info"><div><b style="color:var(--gold)">تماس</b><p>09103481454</p></div><div><b style="color:var(--gold)">نشانی</b><p>استان اصفهان، شهرستان مبارکه، خیابان بسیج جنوبی، نبش کوچه ۲۹</p></div><div><b style="color:var(--gold)">تحویل</b><p>تحویل به‌صورت حضوری درب فروشگاه</p></div></section>
+</main><footer>آجیل و خشکبار ممتاز · اطلاعات قیمت ممکن است تغییر کند.</footer>
+<script>
+const API_BASE = ""; // پس از انتشار Worker، آدرس API را اینجا قرار بده؛ اگر Worker و سایت یک دامنه باشند خالی بماند.
+let items=[];
+const money=n=>Number(n||0).toLocaleString('fa-IR')+' تومان';
+function render(){
+ const q=document.querySelector('#search').value.trim().toLowerCase(), cat=document.querySelector('#category').value;
+ const list=items.filter(x=>(!cat||x.category===cat)&&(!q||x.name.toLowerCase().includes(q)));
+ document.querySelector('#products').innerHTML=list.length?list.map(x=>`<article class="card"><div class="name">${esc(x.name)}</div><div class="price">${money(x.price)}${x.unit?` / ${esc(x.unit)}`:''}</div></article>`).join(''):'<div class="empty">محصولی پیدا نشد.</div>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function load(){
+ try{
+  const [p,n]=await Promise.all([fetch(API_BASE+'/api/products'),fetch(API_BASE+'/api/notices')]);
+  if(!p.ok)throw Error('API');
+  items=await p.json();render();
+  if(n.ok){const notices=await n.json();document.querySelector('#noticeArea').innerHTML=notices.filter(x=>x.active).map(x=>`<div class="notice"><b>${esc(x.title)}</b><div>${esc(x.body)}</div></div>`).join('');}
+ }catch(e){document.querySelector('#products').innerHTML='<div class="empty">اتصال به پایگاه داده هنوز تنظیم نشده است. پس از راه‌اندازی بخش سرور، محصولات اینجا نمایش داده می‌شوند.</div>';}
+}
+document.querySelector('#search').addEventListener('input',render);document.querySelector('#category').addEventListener('change',render);load();
+</script></body></html>
