@@ -5,4 +5,4 @@ compatibility_date = "2026-12-05"
 [[d1_databases]]
 binding = "DB"
 database_name = "momtaz-store-db"
-database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+database_id = 25b73d99-d7ef-45e4-93b9-d3aa03037521
